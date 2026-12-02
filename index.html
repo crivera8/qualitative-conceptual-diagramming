@@ -243,6 +243,10 @@
     display:flex; align-items:center; justify-content:space-between; gap:14px;
     padding:9px 20px; background:var(--paper); border-bottom:1px solid var(--rule); flex:none;
   }
+  .home-link{ font-size:12.5px; color:var(--ink-soft); text-decoration:none; white-space:nowrap; }
+  .home-link:hover, .home-link:focus-visible{ color:var(--ink); text-decoration:underline; }
+  .home-foot{ margin:14px 0 0; text-align:left; }
+  .composer-footer .home-foot{ margin:0; padding:2px 20px 8px; }
   .app-header h1{ font-family:var(--font-display); font-size:18px; font-weight:600; margin:0; }
   .app-header h1 span{ color:var(--ink-faint); font-weight:400; font-style:italic; font-size:12.5px; margin-left:8px; }
 
@@ -359,6 +363,7 @@
     <div class="screen-actions" style="justify-content:flex-end;">
       <button class="tbtn primary big" id="consentContinue" disabled>Continue</button>
     </div>
+    <p class="home-foot"><a class="home-link" href="https://gendairesearch.com" target="_blank" rel="noopener">&larr; Back to homepage</a></p>
   </div>
 </div>
 
@@ -464,6 +469,7 @@
     <div class="screen-actions" style="justify-content:flex-end;">
       <button class="tbtn primary" id="intakeContinue" type="button">Thea thinks</button>
     </div>
+    <p class="home-foot"><a class="home-link" href="https://gendairesearch.com" target="_blank" rel="noopener">&larr; Back to homepage</a></p>
   </div>
 </div>
 
@@ -509,6 +515,7 @@
         Drew draws
       </button>
     </div>
+    <p class="home-foot"><a class="home-link" href="https://gendairesearch.com" target="_blank" rel="noopener">&larr; Back to homepage</a></p>
   </div>
 </div>
 

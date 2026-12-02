@@ -2,6 +2,28 @@
 
 Changes to `index.html` (the Figure Creation Agent — Thea & Drew).
 
+## 2026-12-01
+
+Every screen now ends with a small "← Back to homepage" link (tracker item ALL-07,
+`decision-rules-log.md` R14). Before, once a reader opened the tool there was no way back to
+gendairesearch.com short of using the browser's own back button or editing the address.
+
+- **Where:** at the bottom left of the consent screen, the intake screen, and the chat screen.
+  On the chat screen it sits under the "Thea thinks" and "Drew draws" buttons, in line with the
+  title.
+- **What it does:** it opens https://gendairesearch.com in a new tab, so a reader in the middle
+  of a conversation keeps their chat and figure. It can be reached with the keyboard.
+- **What it costs:** the chat window is about 30 pixels shorter, because the link takes a line
+  under the buttons.
+- Nothing else changed: seven lines were added to the page and none were edited or removed.
+  Thea, Drew, the exports and the connection to Claude are untouched.
+
+Checked in a desktop browser (Chrome) at four window sizes, including a phone-sized one: the
+link shows on all three screens, goes to the right address, does not overlap any button or
+make the page scroll sideways, and the consent and intake screens still work. Not yet checked
+on the live site, in other browsers, or with a screen reader. The other tool, Casting Call,
+needs the same link in its own page.
+
 ## 2026-10-29
 
 Thea now checks the researcher's own words before saying an arrow label is Drew's (tracker

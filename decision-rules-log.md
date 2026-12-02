@@ -1,7 +1,7 @@
 # Thea & Drew: decision rules log
 
 **Scope:** `index.html`, the Figure Creation Agent (Thea & Drew).
-**Started:** Oct 14, 2026. **Last updated:** Oct 29, 2026. Rules are numbered in the order
+**Started:** Oct 14, 2026. **Last updated:** Dec 1, 2026. Rules are numbered in the order
 they were decided. Changes made before this log existed are recorded in `CHANGELOG.md` only.
 
 Each rule gives what was decided, why, what changed, how it was checked, what was not
@@ -634,6 +634,71 @@ attempt" below.
   SHA-256 `31e2dcbd745d0de658c1988d1dda21fd0f15338055baf7bc66a5f77fbc1623fc`.)
 - **Enforced by:** `THEA_SYSTEM` in `index.html` (Thea's instructions to Claude).
 
+### R14. A "Back to homepage" link sits at the bottom of every screen (ALL-07)
+
+- **Rule:** Each of the tool's three screens (consent, intake, workspace) ends with a small
+  left-aligned link, "← Back to homepage", to `https://gendairesearch.com`. It opens in a new
+  tab (`target="_blank"`, `rel="noopener"`), so a reader in the middle of a conversation does
+  not lose the chat or the figure. It is plain text in the page's own colours, not a button.
+- **Why:** A team member reported on Oct 28 (ALL-07, both tools, added to the tracker Nov 10)
+  that once a tool is open there is no way back to the landing page or the other tool. The tracker's
+  suggested fix is a small link back to gendairesearch.com. On Dec 1 the wording
+  "Back to homepage" with a left arrow was requested, then the bottom of the page, then the
+  left side. The link goes to the home page only; see Considered, not built for the other tool.
+- **Where it shows:**
+
+  | # | Screen | Placement |
+  | --- | --- | --- |
+  | 1 | Consent | Last line of the card, below Continue |
+  | 2 | Intake | Last line of the card, below Thea thinks |
+  | 3 | Workspace | Last line of the message-box footer, below Thea thinks / Drew draws; at the page's left edge (20px in), in line with the title |
+
+- **The change:** 7 lines added to `index.html`, none removed or edited: four CSS rules
+  (`.home-link`, its hover/focus rule, `.home-foot`, and `.composer-footer .home-foot`) and
+  three identical `<p class="home-foot"><a class="home-link" …>` lines. The link is 12.5px in
+  `--ink-soft` (contrast 6.53 on the page background, 7.12 on white), `--ink` and underlined on
+  hover or keyboard focus. No script, no change to the screens' logic.
+- **Cost:** the footer is 30px taller, so the transcript is 30 to 31px shorter at every width
+  tested (R6 had made it 38px taller). Nothing else moved: the header is the same height
+  before and after. This was accepted for a link that is always in view; see Considered, not
+  built for the header placement that avoids it.
+- **Checks (headless Chrome, baseline and new file side by side, at 1280×800, 768×1024,
+  400×800 and 320×640):**
+  - Diff against the file as uploaded is 7 added lines and 0 removed; the added lines contain
+    no name, email, `mailto:` or institution (R1 scan terms).
+  - `<div>`, `<h1>`, `<h3>`, `<label>` counts unchanged; `<a>` and `<p>` each rise by 3 opening
+    and 3 closing tags. The page already had one more opening `<a>`, `<p>` and `<button>` than
+    closing before the change (counted by pattern, so likely text inside scripts); the edit did
+    not add to it.
+  - On all four widths: exactly 3 `.home-link` elements; each is visible on its own screen
+    with the text "← Back to homepage", `href` `https://gendairesearch.com`,
+    `target="_blank"`, `rel="noopener"`.
+  - Each link sits fully inside the viewport once its screen is scrolled to the bottom, below
+    the Continue / Thea thinks buttons on the card screens and below the send buttons in the
+    workspace; none overlaps a button.
+  - No horizontal scroll on any screen at any width; no console or page errors in baseline or
+    new.
+  - The consent tick enables Continue and Continue opens the intake screen, as before.
+  - Keyboard: from the tick box, Tab, Tab reaches the link after Continue; it shows `--ink`
+    and an underline (`:focus-visible` matched); Enter opens a new tab and the original tab
+    stays on the consent screen. A mouse click does the same.
+  - The only request made to the site was `https://gendairesearch.com/` (recorded; the
+    request itself was blocked in the test).
+- **Not checked:** the link on the hosted site (the file was opened from disk); that the page
+  at `https://gendairesearch.com` loads, since the test blocked it and only recorded the
+  request; Firefox, Safari and any phone browser (Chromium only; narrow widths were
+  simulated); a screen reader; a long conversation (transcript height was measured empty);
+  printing; the chat, Drew's diagrams, exports and the Bedrock request, which this change
+  does not touch and which were not run.
+- **Not changed:** `README.md`; the other tool (Casting Call), whose page and log are separate
+  files; no link to Casting Call was added.
+- **Main page after this change:** `index.html`, 656517 bytes, SHA-256
+  `751ed3ef742dc312fc7bed5d75171a01a2c8e24f797d80fe721d6c08ee5c59b0`. Before: 655781 bytes,
+  SHA-256 `4a079a1257b439470a6beac3037dba0d49560baa98252ebe1d63338e63d7dbb5` (commit
+  `71c76d1`). This is not the size R13 recorded; see open item 5.
+- **Enforced by:** page edit only (HTML and CSS). No effect on prompts to Claude, the diagrams
+  or exports.
+
 ---
 
 ## Open items
@@ -659,6 +724,22 @@ attempt" below.
    No longer applies after R11 (no claude.ai access prompt).
 4. Replies are shown as plain text, so Markdown from Claude appears literally (Thea's
    `**bold**` shows its asterisks). Not in any tracker item yet.
+5. `index.html` changed on Oct 30 without a log entry. Commit `c57f9d1` ("Changing endpoint
+   specifications") set `BEDROCK_ENDPOINT` to the absolute `https://gendairesearch.com/api/claude/figure-agent`
+   (it was the relative `/api/claude/figure-agent`) and added a message for the site's daily
+   usage limit (a 503 whose text contains "today's usage limit" is shown as the server's own
+   sentence plus "Your last message is kept.", without the "Trouble reaching Claude:"
+   prefix). That moved the file from 655370 bytes (R13's recorded size) to 655781. It is not
+   given a rule here because it was not tested for this log; it needs one, with its checks.
+   R11's "IT fills in the endpoint" is now done for the endpoint; the model ID line was not
+   looked at.
+6. ALL-07 applies to both tools. R14 covers this one. Casting Call needs the same link in its
+   own page and its own log entry; its log was not available. No separate item for this tool
+   (like TD-21 for ALL-04) was seen in the fix queue, so R14 cites ALL-07.
+7. The link costs 30 to 31px of transcript height (R14). Decide whether that is acceptable or
+   whether the link should move to the header on wide screens.
+8. R14 has not been checked on the hosted site, and the link's destination page was not
+   loaded in the test.
 
 ## Test results
 
@@ -679,6 +760,32 @@ says, and driven in Chrome by the account that published it.
 Not tested: Drew, voice, SVG/PNG/PPTX export, PDF or PPTX upload (`PUBLISHING.md` checks
 3 to 6), and a real rate-limit error (R3).
 
+### Headless Chrome, Dec 1, 2026 (ALL-07: R14)
+
+`index.html` from `71c76d1` (before) and the R14 file (after), opened from disk in headless
+Chromium through Playwright, each at four window sizes, plus one keyboard session at 1280×800.
+Not the hosted site and not a published artifact.
+
+| Check | Result |
+| --- | --- |
+| Links per page | Before 0; after 3 (one per screen) at every width |
+| Link text, `href`, `target`, `rel` | "← Back to homepage", `https://gendairesearch.com`, `_blank`, `noopener` on all three |
+| Link visible and fully on screen | Yes on consent, intake and workspace at 1280, 768, 400 and 320 wide |
+| Link clear of the Continue / Thea thinks / send buttons | Yes at every width |
+| Horizontal scroll | None before or after, either screen group, any width |
+| Console or page errors | None before or after |
+| Consent tick, then Continue | Enabled, and the intake screen opens, before and after |
+| Header height | 45px at 1280 and 768, 97px at 400 and 320, same before and after |
+| Transcript height (empty) | 1280×800: 644 → 614. 768×1024: 868 → 838. 400×800: 592 → 561. 320×640: 432 → 401 |
+| Contrast, `--ink-soft` text | 6.53 on `--paper`, 7.12 on white |
+| Tab order, consent screen | Tick box, Continue, link |
+| Keyboard focus | Colour `--ink`, underlined (`:focus-visible` true) |
+| Enter and mouse click | New tab; original tab stays on the consent screen; the one request was `https://gendairesearch.com/` |
+| Size and hash | 655781 → 656517 bytes; SHA-256 in R14 |
+
+Not tested: the hosted site, a published artifact, other browsers, a screen reader, a long
+conversation, and everything R14 does not touch (Thea, Drew, voice, exports, uploads).
+
 ## History
 
 | Date | Rule | Change | Tracker |
@@ -698,6 +805,7 @@ Not tested: Drew, voice, SVG/PNG/PPTX export, PDF or PPTX upload (`PUBLISHING.md
 | Oct 27, 2026 | R11 | Claude reached through a Bedrock endpoint (IT placeholders); R4 and R10 replaced | TD-24 |
 | Oct 27, 2026 | R12 | "Signed in to Claude" line removed from the consent screen | team request |
 | Oct 29, 2026 | R13 | Thea checks the researcher's own words before calling one Drew's; v4 (Vanessa's wording plus a check-first sentence) passed the test page, hosted-site re-test pending | TD-25 |
+| Dec 1, 2026 | R14 | "← Back to homepage" link at the bottom of the consent, intake and workspace screens; transcript 30 to 31px shorter | ALL-07 |
 
 ## Considered, not built
 
@@ -705,3 +813,15 @@ Not tested: Drew, voice, SVG/PNG/PPTX export, PDF or PPTX upload (`PUBLISHING.md
   task asks only for removal.
 - Adding the browser advice to the upload field's "Couldn't read" error as well. That is
   where a reader meets the problem, but the task places the note on the consent screen.
+- A link to the other tool (Casting Call) beside the home link. ALL-07 mentions the other
+  tool, but the suggested fix is a link to gendairesearch.com, which is the page that leads
+  to both. It is a one-line addition if wanted.
+- The link in the workspace header, where it did not take transcript height. Built first
+  (Dec 1) and replaced when the bottom of the page was asked for. At phone widths it also
+  squeezed the title and the voice toggle, so it needed its own row.
+- A centred link (built, then left-aligned as asked), and a link fixed to the corner of the
+  screen. Neither was needed once the link was in the footer.
+- Opening the home page in the same tab. A reader in a conversation would lose the chat and
+  the figure, so it opens in a new tab.
+- A "you will leave this page" warning or confirmation. The new tab makes it unnecessary.
+- Changing README.md. Nothing in it describes navigation.
