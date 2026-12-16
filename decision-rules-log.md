@@ -1,7 +1,7 @@
 # Thea & Drew: decision rules log
 
 **Scope:** `index.html`, the Figure Creation Agent (Thea & Drew).
-**Started:** Oct 14, 2026. **Last updated:** Dec 1, 2026. Rules are numbered in the order
+**Started:** Oct 14, 2026. **Last updated:** Dec 15, 2026. Rules are numbered in the order
 they were decided. Changes made before this log existed are recorded in `CHANGELOG.md` only.
 
 Each rule gives what was decided, why, what changed, how it was checked, what was not
@@ -699,6 +699,82 @@ attempt" below.
 - **Enforced by:** page edit only (HTML and CSS). No effect on prompts to Claude, the diagrams
   or exports.
 
+### R15. Every message shows the time it was sent, and the chat shows the date (TD-27)
+
+- **Rule:** Each message in the chat (the reader's, Thea's and Drew's) shows the time it was
+  sent, in the reader's own local time, in small type at the bottom of its bubble. Hovering
+  over it shows the full date and time. A centred date line (for example "Tuesday, December
+  15, 2026") sits above the first entry in the chat, and again before the first entry of any
+  later day if the chat runs past midnight. Error notices, the grey tool notes and Drew's
+  diagram cards get no time of their own.
+- **Why:** TD-27, added to the tracker Dec 2 (priority low, difficulty Easy by the tracker's
+  own estimate): show a timestamp on every message box in the chat view after "Thea thinks",
+  for each of Thea's and Drew's responses and each of the user's own messages. Approved Dec
+  15, 2026, as stated in the request for this change. The date line was added in the same
+  request; it has no tracker item of its own, so it is recorded here under TD-27.
+- **Where it shows:**
+
+  | # | What | Placement |
+  | --- | --- | --- |
+  | 1 | Reader's message | Bottom of the dark bubble, right-aligned, light grey |
+  | 2 | Thea's or Drew's message | Bottom of the white bubble, left-aligned, grey |
+  | 3 | Date line | Centred in the feed, not in a bubble, in the same small mono type as the times |
+
+- **The change:** 41 lines added to `index.html` and 2 edited, none removed. `pushLog` and
+  `pushAssistant` stamp each entry with `ts` (milliseconds) when it is added to the log.
+  `renderChatFeed` adds a `<time>` element (`msgTimeEl`) to each reader and assistant bubble
+  and a date line (`dateSepEl`) before the first entry of each local calendar day (`dayKey`).
+  Two CSS rules style the times and one the date line. The time is `toLocaleTimeString` with
+  hour and minute, the hover text is `toLocaleString`, and the `datetime` attribute holds the
+  ISO time. The date line is `toLocaleDateString` with weekday, year, long month and day. If
+  the browser's formatting call throws, the time falls back to `toTimeString` and the date to
+  `toDateString`.
+- **Decisions made in the build (not in the tracker):**
+  - One date line per day, not a date on every message.
+  - A day is the reader's local calendar day, so the line changes at their midnight.
+  - The time is when the entry was added to the log: the reader's message when they press
+    send, a reply when it arrives. A reply's time is when it came back, not when it was asked
+    for. A message kept after a failed send (R9) keeps its original time.
+  - The times live in the page's memory with the chat, so a refresh clears them with the
+    conversation.
+- **Cost:** each message is about 21px taller (a 16px line and a 5px gap) and each date line
+  about 33px (19px and the feed's 14px gap), once per day. The window is the same size, so the
+  transcript holds slightly fewer messages. Measured at 1100×800: pane 614px, bubble 82px with
+  its time.
+- **Checks (Dec 15, headless Chrome through Playwright, browser time zone America/New_York,
+  page opened from disk, a stand-in answering every POST to the endpoint with a Thea reply):**
+  - The page loads with no page errors; consent tick, Continue, an intake outcome and Thea
+    thinks reach the chat screen as before.
+  - Four entries (the intake message, a reply, a second message and its reply) each showed a
+    time ("6:31 PM"), with the hover text "12/15/2026, 6:31:07 PM".
+  - The date line "Tuesday, December 15, 2026" showed once, above the grey intake note.
+  - With the clock set to 11:58:30 PM and run forward past midnight, the feed read: date line,
+    intake note, four messages at "11:58 PM", a second date line "Wednesday, December 16,
+    2026", then two messages at "12:00 AM". No page errors.
+  - Diff against the file as uploaded: 41 lines added, 2 edited, none removed. The
+    `claude.use('downloads')` line is unchanged and no `claude.use('sample')` call exists.
+- **Not checked:** Drew's replies (they use the same `pushAssistant` path, but were not run);
+  the error path (error notices are left unstamped by design but were not triggered); other
+  browsers and languages, so the 12-hour or 24-hour form and the date wording are whatever the
+  reader's browser gives; a screen reader; a long conversation; the hosted site. A private
+  test artifact was republished with this change but not viewed.
+- **Not changed:** Thea's and Drew's instructions, the Bedrock request, the diagrams and
+  exports, and `README.md`. There is no chat download to change. TD-28 (save and download a
+  chat) is not built; when it is, the times and date lines should go into the download, and
+  TD-30 would then read them back.
+- **Also in this file:** one `<meta name="claude:search">` line after `<title>`, added because
+  claude.ai requires it of a page published as an artifact. It does nothing in the tool. It
+  names Thea and Drew (the tool's own characters) and no author, so the R1 scan terms are
+  unaffected. The size and hash below include it. Delete it if the repo copy should not
+  carry it.
+- **Main page after this change:** `index.html`, 658561 bytes, SHA-256
+  `c84fc613bc4f1d4621d07463fb5b9d6f5c196a68264cb0fb530e80643248d703`. Before: 656517 bytes,
+  SHA-256 `751ed3ef742dc312fc7bed5d75171a01a2c8e24f797d80fe721d6c08ee5c59b0` (the file as R14
+  recorded it).
+- **Enforced by:** `pushLog`, `pushAssistant`, `msgTimeEl`, `dayKey`, `dateSepEl` and
+  `renderChatFeed` in `index.html`, and the `.msg-time` and `.date-sep` CSS. No effect on
+  prompts to Claude, the diagrams or exports.
+
 ---
 
 ## Open items
@@ -740,6 +816,14 @@ attempt" below.
    whether the link should move to the header on wide screens.
 8. R14 has not been checked on the hosted site, and the link's destination page was not
    loaded in the test.
+9. R15 has not been checked on the hosted site, with Drew's replies, or in other browsers. The
+   page shows times in the browser's own format, so the wording of the time and date differs by
+   browser language.
+10. TD-27's tracker note asks whether the timestamps should also appear in exported
+   transcripts. No chat export exists, so nothing was built. Settle it when TD-28 (save and
+   download a chat) is scoped; TD-28's note already says they should.
+11. The `claude:search` meta line (R15) is in `index.html` only because claude.ai requires it
+   of a published artifact. Decide whether the repo copy keeps it.
 
 ## Test results
 
@@ -786,6 +870,28 @@ Not the hosted site and not a published artifact.
 Not tested: the hosted site, a published artifact, other browsers, a screen reader, a long
 conversation, and everything R14 does not touch (Thea, Drew, voice, exports, uploads).
 
+### Headless Chrome, Dec 15, 2026 (TD-27: R15)
+
+`index.html` from the R15 file, opened from disk in headless Chromium through Playwright at
+1100×800 with the browser time zone set to America/New_York, and a stand-in answering every POST
+to the endpoint with a short Thea reply. The clock was controlled for the midnight run. Not the
+hosted site.
+
+| Check | Result |
+| --- | --- |
+| Messages stamped | Every reader and Thea message showed a time ("6:31 PM"); 4 of 4 in the first run |
+| Hover text | "12/15/2026, 6:31:07 PM" |
+| Date line at the top | "Tuesday, December 15, 2026", once, above the grey intake note |
+| Past midnight (clock 11:58:30 PM, run forward 2 minutes) | Second date line "Wednesday, December 16, 2026" before the first new-day message; times "11:58 PM" ×4, then "12:00 AM" ×2 |
+| Layout | Time line 16px with a 5px gap; date line 19px; assistant bubble 82px; pane 614px |
+| Console or page errors | None, in either run |
+| Diff against the uploaded file | 41 lines added, 2 edited, 0 removed; `claude.use('downloads')` unchanged |
+| Size and hash | 656517 → 658561 bytes; SHA-256 in R15 |
+
+Not tested: Drew's replies, an error notice, the hosted site, other browsers or languages, a
+screen reader, a long conversation, and everything R15 does not touch (voice, exports,
+uploads, the Bedrock request).
+
 ## History
 
 | Date | Rule | Change | Tracker |
@@ -806,6 +912,7 @@ conversation, and everything R14 does not touch (Thea, Drew, voice, exports, upl
 | Oct 27, 2026 | R12 | "Signed in to Claude" line removed from the consent screen | team request |
 | Oct 29, 2026 | R13 | Thea checks the researcher's own words before calling one Drew's; v4 (Vanessa's wording plus a check-first sentence) passed the test page, hosted-site re-test pending | TD-25 |
 | Dec 1, 2026 | R14 | "← Back to homepage" link at the bottom of the consent, intake and workspace screens; transcript 30 to 31px shorter | ALL-07 |
+| Dec 15, 2026 | R15 | Time on every reader, Thea and Drew message; date line at the top of the chat and after midnight | TD-27 |
 
 ## Considered, not built
 
@@ -825,3 +932,13 @@ conversation, and everything R14 does not touch (Thea, Drew, voice, exports, upl
   the figure, so it opens in a new tab.
 - A "you will leave this page" warning or confirmation. The new tab makes it unnecessary.
 - Changing README.md. Nothing in it describes navigation.
+- A date on every message instead of a date line. It would repeat the same text on every
+  bubble, and the line also covers a chat that runs past midnight.
+- Times on the grey tool notes, Drew's diagram cards and error notices. TD-27 names the message
+  boxes of the reader, Thea and Drew only.
+- Relative times ("2 minutes ago") or seconds. They go stale on screen or add clutter; the full
+  time to the second is in the hover text.
+- A fixed 24-hour or 12-hour form. The browser's own setting for the reader's language is used.
+- Putting the date in the header. The request was for the top of each chat, in the feed with the
+  messages, and a header date would not change at midnight.
+- Adding the times to a download. There is no chat download yet (TD-28).

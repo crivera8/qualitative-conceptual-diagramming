@@ -4,6 +4,7 @@
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
 <title>Figure Creation Agent — conceptual figure builder</title>
+<meta name="claude:search" content="A chat tool for building conceptual research figures. The researcher talks an idea through with Thea, who helps think it over, and Drew, who draws it as shapes and arrows in the chat. Figures can be exported as SVG, PNG or PowerPoint. Also known as a diagram builder or figure maker.">
 <!-- pptxgenjs is loaded on demand from loadPptxLib() on first PPTX export,
      not here -- a script tag at page load either succeeds once or leaves
      PPTX export permanently broken for the rest of the session if that one
@@ -268,6 +269,9 @@
   .bubble .persona-name{ display:block; font-family:var(--font-mono); font-size:10px; letter-spacing:0.05em; text-transform:uppercase; margin-bottom:3px; }
   .msg-row.assistant.thea .persona-name{ color:var(--thea); }
   .msg-row.assistant.drew .persona-name{ color:var(--drew); }
+  .bubble .msg-time{ display:block; margin-top:5px; font-family:var(--font-mono); font-size:10px; letter-spacing:0.03em; color:var(--ink-faint); }
+  .msg-row.user .bubble .msg-time{ color:rgba(255,255,255,0.65); text-align:right; }
+  .date-sep{ text-align:center; font-family:var(--font-mono); font-size:10.5px; letter-spacing:0.04em; color:var(--ink-faint); padding:2px 0; }
 
   .tool-note{ font-family:var(--font-mono); font-size:10.5px; color:var(--ink-faint); padding-left:38px; }
 
@@ -2356,10 +2360,10 @@ var isSending = false;
 // sends one request per message. Builds up to the git tag last-artifact-build
 // reached Claude through the claude.ai artifact runtime instead (TD-24).
 
-function pushLog(entry){ chatLog.push(entry); renderChatFeed(); }
+function pushLog(entry){ if(!entry.ts) entry.ts = Date.now(); chatLog.push(entry); renderChatFeed(); }
 
 function pushAssistant(persona, text){
-  chatLog.push({ type:'assistant', persona:persona, text:text });
+  chatLog.push({ type:'assistant', persona:persona, text:text, ts:Date.now() });
   renderChatFeed();
   speak(text, persona);
 }
@@ -2648,6 +2652,37 @@ function buildDiagramCardEl(entry){
   return card;
 }
 
+// TD-27: every user and assistant message shows when it was sent, in the
+// viewer's own local time, with the full date on hover.
+function msgTimeEl(ts){
+  var d = new Date(ts);
+  var t = document.createElement('time');
+  t.className = 'msg-time';
+  try{
+    t.textContent = d.toLocaleTimeString([], { hour:'numeric', minute:'2-digit' });
+    t.title = d.toLocaleString();
+  } catch(e){
+    t.textContent = d.toTimeString().slice(0, 5);
+  }
+  t.setAttribute('datetime', d.toISOString());
+  return t;
+}
+
+// A quiet date line before the first entry of each calendar day (viewer's local
+// date): once at the top of the chat, and again if it runs past midnight.
+function dayKey(ts){ var d = new Date(ts); return d.getFullYear() + '-' + d.getMonth() + '-' + d.getDate(); }
+function dateSepEl(ts){
+  var d = new Date(ts);
+  var el = document.createElement('div');
+  el.className = 'date-sep';
+  try{
+    el.textContent = d.toLocaleDateString([], { weekday:'long', year:'numeric', month:'long', day:'numeric' });
+  } catch(e){
+    el.textContent = d.toDateString();
+  }
+  return el;
+}
+
 function renderChatFeed(){
   var el = document.getElementById('chatFeedInner');
   el.innerHTML = '';
@@ -2657,7 +2692,12 @@ function renderChatFeed(){
     hint.textContent = 'Loading…';
     el.appendChild(hint);
   }
+  var lastDay = null;
   chatLog.forEach(function(e){
+    if(e.ts){
+      var k = dayKey(e.ts);
+      if(k !== lastDay){ lastDay = k; el.appendChild(dateSepEl(e.ts)); }
+    }
     if(e.type==='tool'){
       var t = document.createElement('div');
       t.className = 'tool-note';
@@ -2683,6 +2723,7 @@ function renderChatFeed(){
     var body = document.createElement('span');
     body.textContent = e.text;
     bubble.appendChild(body);
+    if(e.ts && e.type!=='error') bubble.appendChild(msgTimeEl(e.ts));
     row.appendChild(bubble);
     el.appendChild(row);
   });

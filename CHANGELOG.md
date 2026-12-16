@@ -2,6 +2,37 @@
 
 Changes to `index.html` (the Figure Creation Agent — Thea & Drew).
 
+## 2026-12-15
+
+Every message in the chat now shows when it was sent, and the chat shows the date (tracker
+item TD-27, `decision-rules-log.md` R15). TD-27 asked for a timestamp on every message box;
+the date line was added in the same request. Before, the chat showed no times or dates at all.
+
+- **Where:** the time sits at the bottom of each bubble, for the reader's own messages (right
+  side), Thea's and Drew's, in small grey type. The date is a centred line in the feed, above
+  the first entry in the chat. If a chat runs past midnight, a new date line appears before
+  the first entry of the new day.
+- **What it shows:** the reader's own local time, such as "6:31 PM"; hovering over it shows the
+  full date and time. The date line reads like "Tuesday, December 15, 2026". Both follow the
+  browser's language settings.
+- **Not stamped:** error notices, the grey tool notes ("Outcome: … · Model: …") and Drew's
+  diagram cards, which are not messages. The date line is still placed before them if they are
+  the first entry of a day.
+- **What it costs:** each message is about 21 pixels taller, and each date line takes about 33.
+  The window is the same size, so a screen holds slightly fewer messages.
+- **Also added:** one `<meta name="claude:search">` line in the page head, which claude.ai
+  requires of a page published as an artifact. It does nothing in the tool; delete it if the
+  repo copy should not carry it.
+- Nothing else changed: 41 lines were added to the page and 2 edited (the two lines that stamp
+  each entry), none removed. Thea, Drew, the exports and the connection to Claude are
+  untouched. There is no chat download yet, so nothing in a download changed; TD-28 should
+  carry the times and date lines when it is built.
+
+Checked in headless Chrome with a stand-in for the endpoint, including a chat that ran past
+midnight: the date shows once at the top and again after midnight, and every message of the
+reader's and Thea's shows its time with no page errors. Not yet checked: Drew's replies, the
+error path, other browsers or languages, a screen reader, a long chat, or the live site.
+
 ## 2026-12-01
 
 Every screen now ends with a small "← Back to homepage" link (tracker item ALL-07,
