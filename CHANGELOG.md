@@ -33,6 +33,36 @@ midnight: the date shows once at the top and again after midnight, and every mes
 reader's and Thea's shows its time with no page errors. Not yet checked: Drew's replies, the
 error path, other browsers or languages, a screen reader, a long chat, or the live site.
 
+A "Save chat" button now downloads the conversation with its figures (tracker item TD-28,
+`decision-rules-log.md` R16). Before, there was no way to keep a chat. The item was added to the
+tracker on Dec 2; the figures and a format that can be loaded back later were added in the
+request for this change.
+
+- **Where:** in the header, to the left of the voice toggle. It shows once you have sent a message
+  or received a reply, and a short line under it says when the file has been saved.
+- **What you get:** one file, `thea-drew-chat-` and the date, ending `.html`. It opens in any
+  browser, and you can print it to PDF from there. It shows the whole conversation in order, with
+  the time of each message and a date line for each day, the grey notes, and each of Drew's figures
+  drawn in place with its legend.
+- **For loading a chat back later:** the same file also carries the conversation as data
+  (messages, and each figure's boxes and arrows) in a block inside the page. Nothing reads it back
+  yet; that is TD-30.
+- **What is left out:** error notices, a reply still on its way, and anything the reader does not
+  see in the chat (the instructions to Claude and the requests are never in the file).
+- **Figures one at a time** can still be saved with the SVG, PNG and PPTX buttons on each figure.
+  Those are unchanged.
+- **Publishing:** the published page must declare the `downloads` capability. Without it the page
+  falls back to a plain browser download, which does not work inside a published artifact.
+- Nothing else changed: 141 lines were added to the page, none edited or removed. Thea, Drew, the
+  exports and the connection to Claude are untouched.
+
+Checked in headless Chrome with a stand-in for the endpoint: the button stays hidden on an empty
+chat and appears after a reply; the saved file shows the messages, times, notes and a figure, its
+data block is valid, text containing tags or `</script>` shows as text, and accents and Chinese
+characters are intact; the download works with and without the downloads capability, with no page
+errors. Not yet checked: real Claude replies and real figures from Drew, a long chat, other
+browsers, printing the file, the live site, or loading a saved chat back in (not built).
+
 ## 2026-12-01
 
 Every screen now ends with a small "← Back to homepage" link (tracker item ALL-07,

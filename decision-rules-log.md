@@ -775,6 +775,97 @@ attempt" below.
   `renderChatFeed` in `index.html`, and the `.msg-time` and `.date-sep` CSS. No effect on
   prompts to Claude, the diagrams or exports.
 
+### R16. "Save chat" downloads the conversation, with its figures, as one web page file (TD-28)
+
+- **Rule:** Once the reader has sent a message or received a reply, a "Save chat" button
+  appears in the workspace header, to the left of the voice toggle. It downloads one file,
+  `thea-drew-chat-YYYY-MM-DD.html` (the reader's local date). The file opens in any browser and
+  shows: the title, a "Saved YYYY-MM-DD HH:MM" line, a date line for each day, the reader's,
+  Thea's and Drew's messages in order with the time each was sent, the grey tool notes, and each
+  of Drew's figures drawn in place (the same drawing and legend as the figure's SVG export). The
+  same conversation is also inside the file as data, in a
+  `<script type="application/json" id="figure-agent-chat">` block with `"format":
+  "figure-agent-chat"`, `"version": 1`, the save time and a list of entries (`type`, `text`,
+  `ts`, and `persona` for Thea and Drew; for a figure, its `shapes` and `arrows`). Nothing
+  reads that data back yet (TD-30).
+- **Why:** TD-28, added to the tracker Dec 2 (priority medium, difficulty medium), to
+  let users save their conversation with Thea and Drew and download it as a file. The
+  request for this change (Dec 15) asked for the plots to be included and for a format that
+  could also be uploaded back into a chat (TD-30), so the file is a web page that people read
+  and a data block that a later upload can read. Plots can still be saved one at a time with
+  the SVG, PNG and PPTX buttons on each figure card; those are unchanged.
+- **Where it shows:**
+
+  | # | What | Placement |
+  | --- | --- | --- |
+  | 1 | "Save chat" button | Workspace header, left of the voice toggle; hidden until there is a reader or assistant message (the intake summary note alone does not count) |
+  | 2 | Status line | Small grey text under the button: "Saved thea-drew-chat-….html." or "Downloaded …" for 4 seconds; an error stays and is shown in the danger colour |
+  | 3 | The file | Downloaded through the same `downloadFile()` the figure exports use |
+
+- **The change:** 141 lines added to `index.html`, none edited or removed. CSS: `.header-actions`,
+  `.save-chat-stack`, `.save-chat-status` and a `.tbtn[hidden]` rule (so the hidden button stays
+  hidden). HTML: the button and the status line, with the header's existing voice toggle wrapped
+  in a `.header-actions` container beside them. Script: `transcriptTime`, `transcriptDate`,
+  `pad2`, `localStamp`, `chatHasMessages`, `setSaveChatStatus`, `escHtml`, `chatEntriesForFile`,
+  `buildChatHTML` and `saveChat`, plus one line in `renderChatFeed` that shows or hides the
+  button. The figures come from the existing `buildExportSVG`, and the day grouping from
+  `dayKey` (R15). No new library, so the page stays one file.
+- **Contents rules:** the file is built from `chatLog` only, never from `conv`, the instructions
+  to Claude or any request body, so it holds only what the reader sees. Error notices are left
+  out (they are about the connection, not the conversation). A reply still on its way is not in
+  `chatLog` (only the typing dots are on screen), so it is left out. Message text is HTML-escaped
+  in the page, and every `<` in the data block is written as `\u003c`, so a message that
+  contains tags or `</script>` cannot break the file.
+- **Decisions made in the build (not in the tracker):**
+  - The first build (Dec 15) was a plain `.txt` file with its own button. It was replaced the same
+    day by the web page file, which became the only option and took the name "Save chat".
+  - The date line and time follow the browser's language and 12/24-hour setting, as on screen.
+  - The grey tool notes and the figures get a time in the file, although the chat shows none on
+    them (R15). See open item 14.
+  - A message kept after a failed send (R9) keeps its original time, since the file uses the
+    time stamped when the entry was added to the log.
+  - Settles open item 10: the times and date lines are in the download.
+- **Checks (Dec 15, headless Chrome through Playwright, page opened from disk, a stand-in
+  answering every POST to the endpoint):** Thea's reply contained `</script><b>x</b>`; Drew's reply
+  was a JSON envelope with a message containing tags and an ampersand, two `add_shape` actions
+  and one `add_arrow`.
+  - The button was hidden on an empty chat and after only a grey tool note, and shown after a
+    reply. Clicking it downloaded `thea-drew-chat-2026-12-15.html`.
+  - The file had one `<svg>` and one `<script>` (the data block). The data block parsed as JSON:
+    format `figure-agent-chat`, version 1, entries reader, Thea, reader, Drew, three tool notes,
+    one figure; the figure's shapes were "Workload" and "Burnout — 熱" and its arrow ran s1 → s2,
+    "increasing", causal.
+  - Rendered in headless Chrome, the file showed the title, the date line, each message with its
+    time, the three notes and the figure with its legend. Accents and Chinese characters were
+    intact; the `</script>` and the tags showed as text.
+  - With a stand-in for the `downloads` capability, `save` received that filename and the status
+    line read "Saved thea-drew-chat-2026-12-15.html."; without it, the plain-download fallback
+    ran and the line read "Downloaded …". No page errors in any run.
+  - Diff against the file as recorded under R15: 141 lines added, 0 edited, 0 removed; none of the
+    added lines contains `@` or `mailto`; the `claude.use('downloads')` line is unchanged and no
+    `claude.use('sample')` call exists.
+  - Published as a private artifact with `downloads` declared. Before it was declared, the page
+    logged a "no downloads capability available" warning and fell back to a plain download, which does
+    not work inside a published artifact; once declared, the warning no longer showed and the
+    earlier text-only button was reported working there. The web page version was published the
+    same way and was not tried on the published page when this was written.
+- **Not checked:** real Claude replies or a real figure from Drew in the file (the stand-in drew
+  two boxes and one arrow); a long chat or a figure with many shapes (file size); Firefox,
+  Safari and phone browsers; opening a saved file on another computer, or printing it to PDF;
+  the viewer's own save confirmation in each browser; the hosted site; a screen reader. Nothing
+  reads the data block back, so that it restores a session is not tested (TD-30 is not built).
+- **Not changed:** Thea's and Drew's instructions, the Bedrock request, the figure exports
+  (SVG, PNG, PPTX), the intake and consent screens, and `README.md`.
+- **Publishing:** the published page must declare `downloads`, or the button falls back to a
+  plain browser download that does not work inside a published artifact.
+- **Main page after this change:** `index.html`, 666039 bytes, SHA-256
+  `3e6570d94d8cdfb9cc6028ce7d1e1112933c72628d0ba51c63e34367cf5cf281`. Before: 658561 bytes,
+  SHA-256 `c84fc613bc4f1d4621d07463fb5b9d6f5c196a68264cb0fb530e80643248d703` (the file as R15
+  recorded it).
+- **Enforced by:** `saveChat`, `buildChatHTML`, `chatEntriesForFile`, `chatHasMessages`,
+  `setSaveChatStatus` and `renderChatFeed` in `index.html`, and the `.save-chat-*` CSS. No effect
+  on prompts to Claude, the diagrams or the figure exports.
+
 ---
 
 ## Open items
@@ -820,10 +911,20 @@ attempt" below.
    page shows times in the browser's own format, so the wording of the time and date differs by
    browser language.
 10. TD-27's tracker note asks whether the timestamps should also appear in exported
-   transcripts. No chat export exists, so nothing was built. Settle it when TD-28 (save and
-   download a chat) is scoped; TD-28's note already says they should.
+   transcripts. Settled by R16 (Dec 15): the saved chat file carries the times and the date
+   lines.
 11. The `claude:search` meta line (R15) is in `index.html` only because claude.ai requires it
    of a published artifact. Decide whether the repo copy keeps it.
+12. TD-30 (continue a saved chat in a new session) can read the data block in the R16 file
+   but is not built. Decisions for the research team are in the TD-30 note in the fix queue:
+   whether to restore for display only or to continue the conversation, token cost on the free
+   tier (PRI-02), what Drew remembers (his own commands are not saved, only the finished
+   figure), where upload sits next to "Already have a draft of the figure?", consent wording,
+   untrusted files, versions of the file format, and which endpoint pays.
+13. A saved file holds the researcher's own words and research ideas as plain text. The consent
+   notice does not say so, and it is waiting on the notice owner (see R11, Not changed).
+14. In the saved file the grey tool notes and the figures show a time, but in the chat they do
+   not (R15). Decide whether to keep that or drop the times from those two kinds of entry.
 
 ## Test results
 
@@ -892,6 +993,30 @@ Not tested: Drew's replies, an error notice, the hosted site, other browsers or 
 screen reader, a long conversation, and everything R15 does not touch (voice, exports,
 uploads, the Bedrock request).
 
+### Headless Chrome, Dec 15, 2026 (TD-28: R16)
+
+`index.html` from the R16 file, opened from disk in headless Chromium through Playwright, with
+a stand-in answering every POST to the endpoint (a Thea reply containing `</script><b>x</b>` and
+a Drew reply with two shapes and one arrow) and, in one run, a stand-in for the `downloads`
+capability. Not the hosted site.
+
+| Check | Result |
+| --- | --- |
+| Button on an empty chat, and after only a grey tool note | Hidden both times |
+| Button after a reply | Shown; click downloads `thea-drew-chat-2026-12-15.html` |
+| Saved file contents | One `<svg>` and one `<script>` (the data block); title, date line, four messages with times, three notes, one figure with its legend |
+| Data block | Valid JSON: format `figure-agent-chat`, version 1; entries reader, Thea, reader, Drew, 3 notes, figure with shapes "Workload" and "Burnout — 熱" and arrow s1 → s2 "increasing" |
+| Hostile and non-English text | `</script>` and tags shown as text; accents and Chinese characters intact |
+| With a `downloads` stand-in | `save` called with the file name; status "Saved thea-drew-chat-2026-12-15.html." |
+| Without it | Plain download; status "Downloaded …" |
+| Console or page errors | None |
+| Diff against the R15 file | 141 lines added, 0 edited, 0 removed; no `@` or `mailto` in the added lines |
+| Size and hash | 658561 → 666039 bytes; SHA-256 in R16 |
+
+Not tested: real Claude replies or real figures from Drew, a long chat, other browsers, the
+hosted site, printing the file, reading the file back (TD-30), and everything R16 does not touch
+(voice, figure exports, uploads, the Bedrock request).
+
 ## History
 
 | Date | Rule | Change | Tracker |
@@ -913,6 +1038,7 @@ uploads, the Bedrock request).
 | Oct 29, 2026 | R13 | Thea checks the researcher's own words before calling one Drew's; v4 (Vanessa's wording plus a check-first sentence) passed the test page, hosted-site re-test pending | TD-25 |
 | Dec 1, 2026 | R14 | "← Back to homepage" link at the bottom of the consent, intake and workspace screens; transcript 30 to 31px shorter | ALL-07 |
 | Dec 15, 2026 | R15 | Time on every reader, Thea and Drew message; date line at the top of the chat and after midnight | TD-27 |
+| Dec 15, 2026 | R16 | "Save chat" button downloads the conversation and its figures as one web page file, with the data inside for a later upload | TD-28 |
 
 ## Considered, not built
 
@@ -941,4 +1067,14 @@ uploads, the Bedrock request).
 - A fixed 24-hour or 12-hour form. The browser's own setting for the reader's language is used.
 - Putting the date in the header. The request was for the top of each chat, in the feed with the
   messages, and a header date would not change at midnight.
-- Adding the times to a download. There is no chat download yet (TD-28).
+- Adding the times to a download. Built under R16.
+- A plain `.txt` transcript. Built first on Dec 15 and replaced the same day: text cannot hold
+  the figures, and a transcript is hard to read back.
+- A second "Save with figures" button next to the text one. Dropped when the web page file became
+  the only option, to keep one clear button.
+- A `.docx` or PDF file. Each needs a library loaded on demand, and neither can be read back with
+  the figures still editable.
+- A JSON-only download. Easy to read back, but not something a researcher opens; the web page file
+  carries the same data inside it.
+- Drawing the figures into the file as PNG pictures. The SVG is sharper, smaller and can be
+  copied out of the file.
