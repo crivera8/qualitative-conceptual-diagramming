@@ -2,6 +2,31 @@
 
 Changes to `index.html` (the Figure Creation Agent — Thea & Drew).
 
+## 2026-12-17
+
+The opening consent card is now as tall as its text, so there is no scroll box inside it (tracker
+item TD-26, `decision-rules-log.md` R17). TD-26 says the tool sits in a small box and readers
+scroll inside it. In this file the chat screen already fills the window; the small box was the
+consent card, whose text scrolled inside an area capped at 44% of the window height.
+
+- **What changed:** the card grows to fit the whole text and the page scrolls, as the intake screen
+  already does. The text area is 939 pixels tall at a 1440×900 window (it was capped at 396).
+  The checkbox and Continue now sit below the full text, so a reader scrolls past it to reach them.
+- **What did not change:** the card is still 620 pixels wide, and the consent wording, the
+  checkbox and the Continue button behave as before. The intake and chat screens are untouched.
+- **Tried and dropped on the way:** a wider card and chat column (the request was for longer, not
+  wider), and a window-tall card whose text area filled the spare room (in a short window it was no
+  taller than before).
+- **Not covered:** if the small box is a frame or container around the tool on gendairesearch.com,
+  it is outside this file and needs a change to the site's embed.
+- Nothing else changed: 3 lines of style were added to the page, none edited or removed. Thea,
+  Drew, the exports, Save chat and the connection to Claude are untouched.
+
+Checked in headless Chrome at four window sizes, including a phone-sized one: the text shows in full
+with no scroll box inside it and no sideways scrolling. Not yet checked: ticking the box and pressing
+Continue after this change, the intake and chat screens after it, the live site and its embed, other
+browsers, or a screen reader.
+
 ## 2026-12-15
 
 Every message in the chat now shows when it was sent, and the chat shows the date (tracker

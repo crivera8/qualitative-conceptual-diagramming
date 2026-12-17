@@ -80,6 +80,9 @@
     margin:auto;
   }
   .screen-card.wide{ max-width:620px; }
+  /* TD-26: the consent card is as tall as its text, so there is no inner scroll box; the page scrolls instead */
+  #screen-consent .screen-card{ min-height:calc(100dvh - 48px); }
+  #screen-consent .consent-scroll{ max-height:none; overflow:visible; padding-right:0; }
   .screen-kicker{
     font-family:var(--font-mono); font-size:11px; letter-spacing:0.08em; text-transform:uppercase;
     color:var(--ink-faint); margin:0 0 6px;

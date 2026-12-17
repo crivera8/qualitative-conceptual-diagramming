@@ -1,7 +1,7 @@
 # Thea & Drew: decision rules log
 
 **Scope:** `index.html`, the Figure Creation Agent (Thea & Drew).
-**Started:** Oct 14, 2026. **Last updated:** Dec 15, 2026. Rules are numbered in the order
+**Started:** Oct 14, 2026. **Last updated:** Dec 17, 2026. Rules are numbered in the order
 they were decided. Changes made before this log existed are recorded in `CHANGELOG.md` only.
 
 Each rule gives what was decided, why, what changed, how it was checked, what was not
@@ -866,6 +866,77 @@ attempt" below.
   `setSaveChatStatus` and `renderChatFeed` in `index.html`, and the `.save-chat-*` CSS. No effect
   on prompts to Claude, the diagrams or the figure exports.
 
+### R17. The opening consent card is as tall as its text, so there is no scroll box inside it (TD-26)
+
+- **Rule:** On the consent screen ("How this tool works"), the card is as tall as all of its
+  text and the page scrolls, instead of the text scrolling inside a box capped at 44% of the
+  window height. The card is at least the height of the window (minus the screen's 24px
+  padding top and bottom), so a short consent text would still fill the screen. Its width is
+  unchanged (620px). The intake screen and the chat screen are unchanged.
+- **Why:** TD-26, added to the tracker Dec 2 (priority medium, difficulty medium): the tool
+  "sits in a small box", most of the page goes unused, and readers scroll inside that box. The
+  tracker words it for the chat ("scroll inside a small box to follow the conversation"). The
+  workspace screen in `index.html` already fills the window (`.app-shell` is the full
+  `100dvh`, and `.chat-feed` is its one scroller), so the box found in this file was the
+  consent card's text area, a scroll box capped at `44vh`. Requested Dec 17, 2026. When asked
+  which box and where it was being viewed, the requester named the opening consent card, seen
+  in the artifact pane beside the chat.
+- **Decisions made in the build (not in the tracker):**
+  - The requester asked for the box to be longer, not wider, so the card stays 620px.
+  - Removing the inner scroll box is what makes it longer. An earlier build that let the text
+    area fill a window-tall card did not help in a short pane: the heading, checkbox, fine
+    print, Continue and the home link take a fixed 300px or more, so the text area ended up no
+    taller than the old `44vh` cap (see Considered, not built).
+  - The consent text is now read by scrolling the page, so the checkbox and Continue sit below
+    the full text and are reached only after scrolling past it. The consent wording, its order
+    and the checkbox rule (Continue stays disabled until it is ticked) are unchanged.
+  - The intake screen was left alone: it has no inner scroll box (it already scrolls as a
+    page), so it was not the box described.
+- **The change:** 3 lines added to `index.html`, none edited or removed: a comment and two CSS
+  rules scoped to `#screen-consent`. `#screen-consent .screen-card{ min-height:calc(100dvh - 48px); }`
+  and `#screen-consent .consent-scroll{ max-height:none; overflow:visible; padding-right:0; }`.
+  They override the base rules, which are untouched (`.consent-scroll` keeps `max-height:44vh`
+  and `overflow-y:auto`, `.screen-card.wide` keeps `max-width:620px`), so the intake card is not
+  affected.
+- **Measured (headless Chrome through Playwright, page opened from disk; the size of the
+  consent card and of its text area):**
+
+  | Window | Card (width × height) | Text area height | Scroll box inside the text | Sideways scroll |
+  | --- | --- | --- | --- | --- |
+  | 1440×900 | 620 × 1260 | 939 | No (before: capped at 396) | None |
+  | 700×600 | 620 × 1260 | 939 | No | None |
+  | 500×500 | 452 × 1551 | 1178 | No | None |
+  | 390×780 | 342 × 1931 | 1502 | No | None |
+
+  The card is taller than the window in every row, so the page scrolls; that is the intended
+  result.
+- **Checks:** diff against the file as R16 recorded it (666039 bytes, SHA-256 `3e6570d9…`):
+  3 lines added, 0 edited, 0 removed; none of the added lines contains a name, `@` or
+  `mailto:` (R1 scan terms). No script was touched, so the consent tick, Continue and the home
+  link (R14) work through the same code as before. Each of the earlier designs listed under Considered, not built
+  was also rendered before the next one replaced it.
+- **Not checked:** the hosted site, and how the page is embedded on gendairesearch.com. If the
+  small box the tracker describes is a container or frame on the landing page, it is outside
+  `index.html` and this change does not touch it. Also not checked: the consent tick and
+  Continue after this change in a browser (the code is untouched but was not clicked through);
+  the intake and chat screens after this change (not touched; the chat was measured only under
+  the earlier, reverted build); other browsers and phones (Chromium only, narrow widths
+  simulated); a screen reader; printing; and the requester's own pane after the last version
+  was republished.
+- **Publishing:** a private test artifact was republished four times on Dec 17 while this was
+  tried (the last version is this rule). The artifact was published without declaring the
+  `downloads` capability, so inside it Save chat and the figure exports use the plain browser
+  download, which does not work in a published artifact (R16, Publishing). Chat replies also
+  need the Bedrock endpoint, so the chat could not be run there.
+- **Not changed:** the intake and chat screens, Thea's and Drew's instructions, the Bedrock
+  request, the exports, Save chat, the timestamps, and `README.md`.
+- **Main page after this change:** `index.html`, 666308 bytes, SHA-256
+  `d78e8b00937928a3c33585227fec1bcdb1375c16b3a0c566ffc2b867b2647a10`. Before: 666039 bytes,
+  SHA-256 `3e6570d94d8cdfb9cc6028ce7d1e1112933c72628d0ba51c63e34367cf5cf281` (the file as R16
+  recorded it).
+- **Enforced by:** the two `#screen-consent` CSS rules in `index.html`. Page layout only. No
+  effect on prompts to Claude, the diagrams or exports.
+
 ---
 
 ## Open items
@@ -925,6 +996,15 @@ attempt" below.
    notice does not say so, and it is waiting on the notice owner (see R11, Not changed).
 14. In the saved file the grey tool notes and the figures show a time, but in the chat they do
    not (R15). Decide whether to keep that or drop the times from those two kinds of entry.
+15. TD-26 asks for the tool's window to use more of the page. In this file the chat screen already
+   fills the window, so R17 changed only the consent card. The box on the live landing page
+   (the frame or container around the tool on gendairesearch.com) was not seen. Decide whether
+   TD-26 is closed by R17 or still needs a change to the site's embed.
+16. After R17 the consent checkbox and Continue are below the full consent text, so a reader
+   scrolls past the text to reach them. Decide whether that is wanted, or whether the checkbox
+   should stay in view.
+17. The private test artifact was republished on Dec 17 without declaring `downloads`, so Save
+   chat and the figure exports fall back to a plain download inside it (R16, Publishing).
 
 ## Test results
 
@@ -1017,6 +1097,26 @@ Not tested: real Claude replies or real figures from Drew, a long chat, other br
 hosted site, printing the file, reading the file back (TD-30), and everything R16 does not touch
 (voice, figure exports, uploads, the Bedrock request).
 
+### Headless Chrome, Dec 17, 2026 (TD-26: R17)
+
+`index.html` from the R17 file, opened from disk in headless Chromium through Playwright, with
+network requests blocked, at four window sizes (1440×900, 700×600, 500×500, 390×780). The
+consent card's size and its text area were measured on load. Not the hosted site and not the
+requester's own pane.
+
+| Check | Result |
+| --- | --- |
+| Card width | 620px at 1440 and 700 wide; 452px at 500 wide; 342px at 390 wide (unchanged) |
+| Card height | 1260 (1440×900 and 700×600), 1551 (500×500), 1931 (390×780) |
+| Text area | 939px at 1440 wide, before capped at 396px (44% of 900); no inner scroll at any width |
+| Sideways scroll | None at any width |
+| Diff against the R16 file | 3 lines added, 0 edited, 0 removed; no name, `@` or `mailto:` in them |
+| Size and hash | 666039 → 666308 bytes; SHA-256 in R17 |
+
+Not tested: the consent tick and Continue in a browser after this change, the intake and chat
+screens after this change, the hosted site and its embed, other browsers, a screen reader, and
+everything R17 does not touch.
+
 ## History
 
 | Date | Rule | Change | Tracker |
@@ -1039,6 +1139,7 @@ hosted site, printing the file, reading the file back (TD-30), and everything R1
 | Dec 1, 2026 | R14 | "← Back to homepage" link at the bottom of the consent, intake and workspace screens; transcript 30 to 31px shorter | ALL-07 |
 | Dec 15, 2026 | R15 | Time on every reader, Thea and Drew message; date line at the top of the chat and after midnight | TD-27 |
 | Dec 15, 2026 | R16 | "Save chat" button downloads the conversation and its figures as one web page file, with the data inside for a later upload | TD-28 |
+| Dec 17, 2026 | R17 | Consent card is as tall as its text; the inner scroll box is gone and the page scrolls instead; card width unchanged | TD-26 |
 
 ## Considered, not built
 
@@ -1078,3 +1179,16 @@ hosted site, printing the file, reading the file back (TD-30), and everything R1
   carries the same data inside it.
 - Drawing the figures into the file as PNG pictures. The SVG is sharper, smaller and can be
   copied out of the file.
+- Making the consent and intake cards wider (620px to 960px) and the chat column wider (720px to
+  1100px). Built first on Dec 17 and reverted when the request was for a longer box, not a wider
+  one. The widths are back to 620px and 720px.
+- Letting the consent card fill the window height with its text area taking the spare room
+  (a flex column, `height:max(560px, calc(100dvh - 48px))`). Built second and replaced: in a
+  short window, such as the artifact pane beside the chat, the heading, checkbox, fine print and
+  buttons use up most of the card, so the text area was not taller than before.
+- A fixed-height consent box made taller (a larger `max-height` or `vh`). Needs a rough window
+  height to choose; in a short window a box that is tall enough to read in leaves no room for the
+  checkbox and Continue. Removing the inner scroll box avoids the choice.
+- Widening or lengthening the intake card. It has no inner scroll box, so it was not the box
+  described.
+- Changing the chat screen. It already fills the window height (R6, R14, R15).
